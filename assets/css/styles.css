@@ -1,0 +1,518 @@
+/* ===================================
+   TEACHER ATTENDANCE SYSTEM - STYLES
+   Complete CSS with mood-based theming
+   =================================== */
+
+/* === RESET & BASE STYLES === */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #333;
+    transition: background 0.5s ease;
+}
+
+/* === MOOD-BASED BACKGROUND COLORS === */
+/* These classes are applied to body when teacher selects mood */
+body.happy-mode {
+    background: linear-gradient(135deg, #A8E6A3 0%, #7EC877 100%);
+}
+
+body.okay-mode {
+    background: linear-gradient(135deg, #A3D5FF 0%, #6BA3D9 100%);
+}
+
+body.sad-mode {
+    background: linear-gradient(135deg, #D4C5E8 0%, #B4A1D3 100%);
+}
+
+body.tired-mode {
+    background: linear-gradient(135deg, #F5E6D3 0%, #E8D4BB 100%);
+}
+
+/* === HEADER === */
+.app-header {
+    background: rgba(255, 255, 255, 0.95);
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.app-header h1 {
+    font-size: 28px;
+    color: #667eea;
+    margin-bottom: 5px;
+}
+
+.subtitle {
+    font-size: 14px;
+    color: #666;
+}
+
+/* === MAIN CONTAINER === */
+.container {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+/* === SECTION MANAGEMENT === */
+/* All sections are hidden by default, only .active section is shown */
+.section {
+    display: none;
+    width: 100%;
+    max-width: 500px;
+    animation: fadeIn 0.4s ease;
+}
+
+.section.active {
+    display: block;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* === CARDS (Container for each section) === */
+.welcome-card,
+.validation-card,
+.scanner-card,
+.mood-card,
+.submitting-card,
+.feedback-card,
+.error-card,
+.admin-card {
+    background: white;
+    border-radius: 20px;
+    padding: 40px 30px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+    text-align: center;
+}
+
+.welcome-card h2,
+.validation-card h2,
+.scanner-card h2,
+.mood-card h2,
+.submitting-card h2,
+.feedback-card h2,
+.error-card h2 {
+    font-size: 24px;
+    margin-bottom: 15px;
+    color: #333;
+}
+
+.info-text {
+    font-size: 16px;
+    color: #666;
+    line-height: 1.6;
+    margin-bottom: 25px;
+}
+
+/* === ICONS === */
+.icon-large {
+    font-size: 64px;
+    margin-bottom: 20px;
+}
+
+/* === BUTTONS === */
+.btn {
+    padding: 14px 30px;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    outline: none;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+}
+
+.btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+}
+
+.btn-secondary {
+    background: #6c757d;
+    color: white;
+}
+
+.btn-secondary:hover {
+    background: #5a6268;
+    transform: translateY(-2px);
+}
+
+.btn-outline {
+    background: transparent;
+    border: 2px solid #667eea;
+    color: #667eea;
+}
+
+.btn-outline:hover {
+    background: #667eea;
+    color: white;
+}
+
+.btn-large {
+    padding: 18px 40px;
+    font-size: 18px;
+    width: 100%;
+    max-width: 300px;
+}
+
+/* === LOADING SPINNER === */
+.spinner {
+    width: 50px;
+    height: 50px;
+    margin: 0 auto 20px;
+    border: 5px solid #f3f3f3;
+    border-top: 5px solid #667eea;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* === QR SCANNER STYLES === */
+#qr-reader {
+    margin: 20px auto;
+    max-width: 100%;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.helper-text {
+    font-size: 13px;
+    color: #999;
+    margin-top: 15px;
+}
+
+/* === MOOD SELECTION === */
+.mood-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.mood-btn {
+    background: white;
+    border: 3px solid #e0e0e0;
+    border-radius: 16px;
+    padding: 25px 20px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+.mood-btn:hover {
+    transform: scale(1.05);
+    border-color: #667eea;
+    box-shadow: 0 5px 20px rgba(102, 126, 234, 0.3);
+}
+
+.mood-icon {
+    font-size: 48px;
+}
+
+.mood-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #333;
+}
+
+/* === FEEDBACK SECTION === */
+.feedback-text {
+    font-size: 18px;
+    line-height: 1.8;
+    color: #555;
+    margin: 25px 0;
+    padding: 20px;
+    background: #f8f9fa;
+    border-radius: 12px;
+}
+
+/* === ERROR SECTION === */
+.error-card {
+    border-top: 5px solid #dc3545;
+}
+
+.error-text {
+    font-size: 16px;
+    color: #721c24;
+    background: #f8d7da;
+    padding: 15px;
+    border-radius: 8px;
+    margin: 20px 0;
+}
+
+/* === FOOTER === */
+.app-footer {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 15px;
+    text-align: center;
+    font-size: 12px;
+    color: #666;
+}
+
+/* ========================================
+   ADMIN PAGE SPECIFIC STYLES
+   ======================================== */
+
+.admin-section {
+    width: 100%;
+    max-width: 600px;
+}
+
+.admin-controls {
+    margin: 25px 0;
+}
+
+.date-display {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 20px 0;
+}
+
+.date-display p {
+    font-size: 16px;
+    color: #333;
+}
+
+/* QR Code Container */
+.qr-container {
+    display: none; /* Hidden until QR is generated */
+    margin: 30px 0;
+    padding: 30px;
+    background: #f8f9fa;
+    border-radius: 15px;
+}
+
+#qrcode {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 15px;
+}
+
+.qr-value-text {
+    font-size: 14px;
+    color: #666;
+    font-family: monospace;
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: none; /* Hidden until QR is generated */
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: center;
+    margin: 20px 0;
+}
+
+.action-buttons .btn {
+    flex: 1;
+    min-width: 140px;
+}
+
+/* Instructions Box */
+.instructions-box {
+    background: #e7f3ff;
+    border-left: 4px solid #667eea;
+    padding: 20px;
+    border-radius: 8px;
+    margin-top: 30px;
+    text-align: left;
+}
+
+.instructions-box h3 {
+    color: #667eea;
+    margin-bottom: 15px;
+    font-size: 18px;
+}
+
+.instructions-box ol {
+    margin-left: 20px;
+}
+
+.instructions-box li {
+    margin: 10px 0;
+    color: #555;
+    line-height: 1.6;
+}
+
+/* ========================================
+   RESPONSIVE DESIGN - MOBILE OPTIMIZATION
+   ======================================== */
+
+@media (max-width: 600px) {
+    .app-header h1 {
+        font-size: 24px;
+    }
+
+    .container {
+        padding: 15px;
+    }
+
+    .welcome-card,
+    .validation-card,
+    .scanner-card,
+    .mood-card,
+    .submitting-card,
+    .feedback-card,
+    .error-card,
+    .admin-card {
+        padding: 30px 20px;
+    }
+
+    .mood-buttons {
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .mood-btn {
+        padding: 20px 15px;
+    }
+
+    .mood-icon {
+        font-size: 36px;
+    }
+
+    .mood-label {
+        font-size: 14px;
+    }
+
+    .btn-large {
+        padding: 16px 30px;
+        font-size: 16px;
+    }
+
+    .feedback-text {
+        font-size: 16px;
+        padding: 15px;
+    }
+}
+
+@media (max-width: 400px) {
+    .mood-buttons {
+        grid-template-columns: 1fr;
+    }
+
+    .action-buttons {
+        flex-direction: column;
+    }
+
+    .action-buttons .btn {
+        width: 100%;
+    }
+}
+
+/* ========================================
+   ACCESSIBILITY ENHANCEMENTS
+   ======================================== */
+
+/* Focus styles for keyboard navigation */
+.btn:focus,
+.mood-btn:focus {
+    outline: 3px solid #667eea;
+    outline-offset: 2px;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+    .btn-primary {
+        border: 2px solid #000;
+    }
+
+    .mood-btn {
+        border-width: 4px;
+    }
+}
+
+/* Reduced motion for users who prefer it */
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
+
+/* ========================================
+   PRINT STYLES (for QR code printing)
+   ======================================== */
+
+@media print {
+    body {
+        background: white;
+    }
+
+    .app-header,
+    .app-footer,
+    .admin-controls,
+    .action-buttons,
+    .instructions-box {
+        display: none;
+    }
+
+    .qr-container {
+        display: block !important;
+        page-break-inside: avoid;
+    }
+
+    #qrcode img {
+        max-width: 100%;
+        height: auto;
+    }
+}
+
+/* ========================================
+   ADDITIONAL UTILITY CLASSES
+   ======================================== */
+
+.text-center {
+    text-align: center;
+}
+
+.mt-20 {
+    margin-top: 20px;
+}
+
+.mb-20 {
+    margin-bottom: 20px;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.visible {
+    display: block !important;
+}

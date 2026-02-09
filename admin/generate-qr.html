@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate QR Code - Admin</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+    <header class="app-header">
+        <h1>🔐 Admin Portal</h1>
+        <p class="subtitle">Generate Daily QR Code</p>
+    </header>
+
+    <main class="container">
+        <section class="admin-section">
+            <div class="admin-card">
+                <h2>Daily QR Code Generator</h2>
+                <p class="info-text">
+                    Generate today's QR code to be displayed in the staff room. Teachers will scan this code to mark their attendance.
+                </p>
+
+                <div class="admin-controls">
+                    <button id="generate-btn" class="btn btn-primary btn-large">
+                        Generate Today's QR Code
+                    </button>
+                </div>
+
+                <!-- Date display -->
+                <div id="date-display" class="date-display">
+                    <p><strong>Today's Date:</strong> <span id="today-date"></span></p>
+                </div>
+
+                <!-- QR Code Display Area -->
+                <div id="qr-container" class="qr-container">
+                    <div id="qrcode"></div>
+                    <p id="qr-value" class="qr-value-text"></p>
+                </div>
+
+                <!-- Action buttons after QR is generated -->
+                <div id="action-buttons" class="action-buttons">
+                    <button id="print-btn" class="btn btn-secondary">
+                        🖨️ Print QR Code
+                    </button>
+                    <button id="download-btn" class="btn btn-secondary">
+                        💾 Download QR Code
+                    </button>
+                    <button id="regenerate-btn" class="btn btn-outline">
+                        🔄 Regenerate
+                    </button>
+                </div>
+
+                <!-- Instructions -->
+                <div class="instructions-box">
+                    <h3>📋 Instructions:</h3>
+                    <ol>
+                        <li>Click "Generate Today's QR Code"</li>
+                        <li>Display the QR code on the staff room screen OR print it</li>
+                        <li>Teachers will scan this QR between 8:30-9:00 AM</li>
+                        <li>Generate a new QR code each day (automatic date verification)</li>
+                    </ol>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="app-footer">
+        <p>Teacher Attendance System - Admin Panel v1.0</p>
+    </footer>
+
+    <script>
+        // Admin QR Generation Logic
+
+        let qrCodeInstance = null;
+
+        // Display today's date
+        function displayTodayDate() {
+            const today = new Date();
+            const dateString = today.toLocaleDateString('en-US', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            document.getElementById('today-date').textContent = dateString;
+        }
+
+        // Generate QR Code
+        function generateQRCode() {
+            // Get today's date in YYYY-MM-DD format
+            const today = new Date().toISOString().split('T')[0];
+
+            // Clear previous QR code if exists
+            const qrcodeElement = document.getElementById('qrcode');
+            qrcodeElement.innerHTML = '';
+
+            // Generate new QR code
+            qrCodeInstance = new QRCode(qrcodeElement, {
+                text: today,
+                width: 300,
+                height: 300,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            // Display the QR value
+            document.getElementById('qr-value').textContent = `QR Code Value: ${today}`;
+
+            // Show QR container and action buttons
+            document.getElementById('qr-container').style.display = 'block';
+            document.getElementById('action-buttons').style.display = 'flex';
+        }
+
+        // Print QR Code
+        function printQRCode() {
+            // Create a new window with just the QR code for printing
+            const printWindow = window.open('', '_blank');
+            const qrImage = document.querySelector('#qrcode img');
+
+            if (qrImage) {
+                const today = new Date().toISOString().split('T')[0];
+                printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <title>Print QR Code - ${today}</title>
+                        <style>
+                            body {
+                                display: flex;
+                                flex-direction: column;
+                                justify-content: center;
+                                align-items: center;
+                                height: 100vh;
+                                margin: 0;
+                                font-family: Arial, sans-serif;
+                            }
+                            img {
+                                max-width: 400px;
+                                margin: 20px;
+                            }
+                            h1 {
+                                margin: 10px;
+                                font-size: 24px;
+                            }
+                            p {
+                                margin: 5px;
+                                font-size: 18px;
+                                color: #666;
+                            }
+                        </style>
+                    </head>
+                    <body>
+                        <h1>Daily Attendance QR Code</h1>
+                        <p>Date: ${today}</p>
+                        <img src="${qrImage.src}" />
+                        <p>Scan this code between 8:30-9:00 AM</p>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+                printWindow.focus();
+
+                // Wait for image to load then print
+                setTimeout(() => {
+                    printWindow.print();
+                }, 500);
+            }
+        }
+
+        // Download QR Code as image
+        function downloadQRCode() {
+            const qrImage = document.querySelector('#qrcode img');
+            if (qrImage) {
+                const today = new Date().toISOString().split('T')[0];
+
+                // Create a temporary link element
+                const link = document.createElement('a');
+                link.download = `QR-Attendance-${today}.png`;
+                link.href = qrImage.src;
+                link.click();
+            }
+        }
+
+        // Event Listeners
+        document.getElementById('generate-btn').addEventListener('click', generateQRCode);
+        document.getElementById('print-btn').addEventListener('click', printQRCode);
+        document.getElementById('download-btn').addEventListener('click', downloadQRCode);
+        document.getElementById('regenerate-btn').addEventListener('click', generateQRCode);
+
+        // Initialize
+        displayTodayDate();
+
+        // Update date every minute
+        setInterval(displayTodayDate, 60000);
+    </script>
+</body>
+</html>

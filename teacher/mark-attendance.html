@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mark Attendance - Teacher Portal</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+    <!-- Header Section -->
+    <header class="app-header">
+        <h1>🎓 Teacher Attendance</h1>
+        <p class="subtitle">Mark your presence for today</p>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="container">
+
+        <!-- Step 1: Welcome Screen with Start Button -->
+        <section id="welcome-section" class="section active">
+            <div class="welcome-card">
+                <div class="icon-large">📱</div>
+                <h2>Welcome!</h2>
+                <p class="info-text">
+                    Please ensure you are at school and it's between 8:30-9:00 AM to mark attendance.
+                </p>
+                <button id="start-btn" class="btn btn-primary btn-large">
+                    Start Attendance Process
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 2: Validation in Progress -->
+        <section id="validation-section" class="section">
+            <div class="validation-card">
+                <div class="spinner"></div>
+                <h2>Validating...</h2>
+                <p id="validation-message" class="info-text">
+                    Checking time and location...
+                </p>
+            </div>
+        </section>
+
+        <!-- Step 3: QR Scanner Section -->
+        <section id="scanner-section" class="section">
+            <div class="scanner-card">
+                <h2>Scan QR Code</h2>
+                <p class="info-text">Point your camera at the QR code displayed in the staff room</p>
+
+                <!-- QR Scanner Camera Preview -->
+                <div id="qr-reader"></div>
+
+                <!-- Manual fallback if scanner fails -->
+                <p class="helper-text">Having trouble? Make sure camera permissions are enabled.</p>
+            </div>
+        </section>
+
+        <!-- Step 4: Mood Selection Section -->
+        <section id="mood-section" class="section">
+            <div class="mood-card">
+                <h2>How are you feeling today?</h2>
+                <p class="info-text">Your response helps us support you better</p>
+
+                <div class="mood-buttons">
+                    <button class="mood-btn" data-mood="happy">
+                        <span class="mood-icon">😊</span>
+                        <span class="mood-label">Happy</span>
+                    </button>
+                    <button class="mood-btn" data-mood="okay">
+                        <span class="mood-icon">😌</span>
+                        <span class="mood-label">Okay</span>
+                    </button>
+                    <button class="mood-btn" data-mood="sad">
+                        <span class="mood-icon">😔</span>
+                        <span class="mood-label">Sad</span>
+                    </button>
+                    <button class="mood-btn" data-mood="tired">
+                        <span class="mood-icon">😴</span>
+                        <span class="mood-label">Tired</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 5: Submitting to Backend -->
+        <section id="submitting-section" class="section">
+            <div class="submitting-card">
+                <div class="spinner"></div>
+                <h2>Marking Attendance...</h2>
+                <p class="info-text">Please wait while we record your attendance</p>
+            </div>
+        </section>
+
+        <!-- Step 6: Success/Feedback Section -->
+        <section id="feedback-section" class="section">
+            <div class="feedback-card">
+                <div id="feedback-icon" class="icon-large">✅</div>
+                <h2 id="feedback-title">Attendance Marked!</h2>
+                <p id="feedback-message" class="feedback-text">
+                    <!-- Personalized mood-based message will appear here -->
+                </p>
+                <button id="done-btn" class="btn btn-secondary">Done</button>
+            </div>
+        </section>
+
+        <!-- Error Section (shown when something goes wrong) -->
+        <section id="error-section" class="section">
+            <div class="error-card">
+                <div class="icon-large">⚠️</div>
+                <h2>Oops!</h2>
+                <p id="error-message" class="error-text">
+                    <!-- Error message will appear here -->
+                </p>
+                <button id="retry-btn" class="btn btn-primary">Try Again</button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer">
+        <p>Teacher Attendance System v1.0</p>
+    </footer>
+
+    <!-- Include QR Code Scanner Library -->
+    <script src="../libraries/html5-qrcode.min.js"></script>
+
+    <!-- Include our custom JavaScript modules -->
+    <script src="../assets/js/time-checker.js"></script>
+    <script src="../assets/js/location-checker.js"></script>
+    <script src="../assets/js/qr-scanner.js"></script>
+    <script src="../assets/js/mood-handler.js"></script>
+    <script src="../assets/js/backend-api.js"></script>
+
+    <!-- Main App Logic -->
+    <script>
+        // Main app orchestration
+        // This connects all the modules together
+
+        // Global state to store attendance data
+        const attendanceData = {
+            teacherName: '',
+            date: '',
+            time: '',
+            mood: '',
+            locationVerified: false
+        };
+
+        // Get URL parameter for teacher name (optional)
+        const urlParams = new URLSearchParams(window.location.search);
+        attendanceData.teacherName = urlParams.get('name') || 'Teacher';
+
+        // Start button click handler
+        document.getElementById('start-btn').addEventListener('click', async () => {
+            showSection('validation-section');
+
+            try {
+                // Step 1: Check if it's the right time (8:30-9:00 AM)
+                updateValidationMessage('Checking time window...');
+                const timeValid = checkTimeWindow();
+
+                if (!timeValid) {
+                    showError('Attendance can only be marked between 8:30 AM and 9:00 AM. Please try again during the allowed time.');
+                    return;
+                }
+
+                // Step 2: Check location (GPS)
+                updateValidationMessage('Verifying your location...');
+                const locationValid = await checkLocation();
+
+                if (!locationValid) {
+                    showError('You must be at school to mark attendance. Please ensure you are within school premises.');
+                    return;
+                }
+
+                attendanceData.locationVerified = true;
+
+                // Step 3: All validations passed, proceed to QR scanning
+                await new Promise(resolve => setTimeout(resolve, 500)); // Small delay for UX
+                showSection('scanner-section');
+                startQRScanner();
+
+            } catch (error) {
+                showError('An error occurred during validation: ' + error.message);
+            }
+        });
+
+        // QR Scanner success callback
+        window.onQRScanSuccess = (qrData) => {
+            // QR data should be today's date in format YYYY-MM-DD
+            const today = new Date().toISOString().split('T')[0];
+
+            if (qrData === today) {
+                // QR is valid, proceed to mood selection
+                stopQRScanner();
+                attendanceData.date = qrData;
+                showSection('mood-section');
+            } else {
+                showError('Invalid QR code. Please scan today\'s QR code from the staff room.');
+                stopQRScanner();
+            }
+        };
+
+        // Mood button click handler
+        document.querySelectorAll('.mood-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const mood = btn.getAttribute('data-mood');
+                attendanceData.mood = mood;
+
+                // Apply mood-based color change
+                changeMoodTheme(mood);
+
+                // Get current time
+                const now = new Date();
+                attendanceData.time = now.toLocaleTimeString('en-US', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true
+                });
+
+                // Show submitting state
+                showSection('submitting-section');
+
+                // Send data to backend
+                try {
+                    const result = await sendAttendanceToBackend(attendanceData);
+
+                    if (result.status === 'success') {
+                        // Show success feedback with mood-based message
+                        showFeedback(mood);
+                    } else {
+                        showError(result.message || 'Failed to mark attendance. Please try again.');
+                    }
+                } catch (error) {
+                    showError('Network error: ' + error.message);
+                }
+            });
+        });
+
+        // Done button - returns to start
+        document.getElementById('done-btn').addEventListener('click', () => {
+            resetApp();
+        });
+
+        // Retry button - returns to start
+        document.getElementById('retry-btn').addEventListener('click', () => {
+            resetApp();
+        });
+
+        // Helper function to show a specific section
+        function showSection(sectionId) {
+            document.querySelectorAll('.section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.getElementById(sectionId).classList.add('active');
+        }
+
+        // Helper function to update validation message
+        function updateValidationMessage(message) {
+            document.getElementById('validation-message').textContent = message;
+        }
+
+        // Helper function to show error
+        function showError(message) {
+            document.getElementById('error-message').textContent = message;
+            showSection('error-section');
+        }
+
+        // Helper function to reset app to initial state
+        function resetApp() {
+            // Reset data
+            attendanceData.date = '';
+            attendanceData.time = '';
+            attendanceData.mood = '';
+            attendanceData.locationVerified = false;
+
+            // Remove mood theme
+            document.body.className = '';
+
+            // Show welcome section
+            showSection('welcome-section');
+        }
+    </script>
+</body>
+</html>
