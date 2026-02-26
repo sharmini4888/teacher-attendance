@@ -26,9 +26,9 @@
 // 4. Replace the values below
 
 const SCHOOL_LOCATION = {
-    latitude: 11.114119820517178,     // Example: Delhi coordinates - CHANGE THIS
-    longitude: 76.93806769534166,    // Example: Delhi coordinates - CHANGE THIS
-    radiusMeters: 50        // Allow attendance within 50 meters of school
+    latitude: 11.114119820517178,     // Your school's latitude
+    longitude: 76.93806769534166,     // Your school's longitude
+    radiusMeters: 100       // Allow attendance within 100 meters of school (accounts for GPS accuracy)
 };
 
 /**
@@ -36,60 +36,46 @@ const SCHOOL_LOCATION = {
  * Returns a Promise because GPS lookup takes time
  * @returns {Promise<boolean>} - true if at school, false otherwise
  */
+/**
+ * Check if the teacher is physically at school.
+ * Returns a result object with coordinates for geo-tagging.
+ *
+ * @returns {Promise<{valid, latitude, longitude, distanceMeters, message}>}
+ */
 async function checkLocation() {
-    // ⚠️ TEST MODE: Always returns true - DISABLE IN PRODUCTION!
-    console.log('⚠️ LOCATION CHECK BYPASSED FOR TESTING - You can test from anywhere!');
-    return true;  // Always allows attendance for testing purposes
-}
-
-/*
-// ✅ PRODUCTION VERSION - Uncomment this when done testing:
-async function checkLocation() {
-    try {
-        // Check if browser supports geolocation
-        if (!navigator.geolocation) {
-            console.error('Geolocation is not supported by this browser');
-            throw new Error('Your browser does not support location services');
-        }
-
-        // Request user's current location
-        // This will show a permission popup to the user
-        const position = await getUserLocation();
-
-        // Extract coordinates from position object
-        const userLat = position.coords.latitude;
-        const userLon = position.coords.longitude;
-
-        console.log('User Location:', { latitude: userLat, longitude: userLon });
-        console.log('School Location:', SCHOOL_LOCATION);
-
-        // Calculate distance between user and school
-        const distance = calculateDistance(
-            userLat,
-            userLon,
-            SCHOOL_LOCATION.latitude,
-            SCHOOL_LOCATION.longitude
-        );
-
-        console.log(`Distance to school: ${distance.toFixed(2)} meters`);
-
-        // Check if within allowed radius
-        const isAtSchool = distance <= SCHOOL_LOCATION.radiusMeters;
-
-        if (isAtSchool) {
-            console.log('✅ Location verified: User is at school');
-        } else {
-            console.log(`❌ Location check failed: User is ${distance.toFixed(0)}m away from school`);
-        }
-
-        return isAtSchool;
-
-    } catch (error) {
-        console.error('Location check error:', error);
-        throw error;
+    // Check if browser supports geolocation
+    if (!navigator.geolocation) {
+        throw new Error('Your browser does not support location services. Please use Chrome or Firefox.');
     }
+
+    // Get current GPS position
+    const position = await getUserLocation();
+
+    const userLat = position.coords.latitude;
+    const userLon = position.coords.longitude;
+
+    console.log('User Location:', { latitude: userLat, longitude: userLon });
+    console.log('School Location:', SCHOOL_LOCATION);
+
+    // Calculate distance between user and school using Haversine formula
+    const distance = calculateDistance(
+        userLat, userLon,
+        SCHOOL_LOCATION.latitude, SCHOOL_LOCATION.longitude
+    );
+
+    const distanceMeters = Math.round(distance);
+    const isAtSchool = distance <= SCHOOL_LOCATION.radiusMeters;
+
+    console.log(`Distance to school: ${distanceMeters}m | Allowed: ${SCHOOL_LOCATION.radiusMeters}m | Valid: ${isAtSchool}`);
+
+    return {
+        valid: isAtSchool,
+        latitude: userLat,
+        longitude: userLon,
+        distanceMeters: distanceMeters,
+        message: getDistanceMessage(distance)
+    };
 }
-*/
 
 /**
  * Get user's current GPS location using browser's Geolocation API

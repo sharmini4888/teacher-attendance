@@ -63,6 +63,12 @@
                 <p id="validation-message" class="info-text">
                     Checking time and location...
                 </p>
+                <!-- Shows geo-tag details after GPS check succeeds -->
+                <div id="location-confirmed" style="display:none; margin-top:16px; background:#e8f5e9; border-radius:10px; padding:12px; text-align:left; font-size:13px;">
+                    <strong>📍 Location Captured</strong><br>
+                    <span id="loc-distance"></span><br>
+                    <span id="loc-coords" style="color:#888; font-size:11px;"></span>
+                </div>
             </div>
         </section>
 
@@ -151,11 +157,12 @@
     <script src="../libraries/html5-qrcode.min.js"></script>
 
     <!-- Include our custom JavaScript modules -->
-    <script src="../assets/js/time-checker.js"></script>
-    <script src="../assets/js/location-checker.js"></script>
-    <script src="../assets/js/qr-scanner.js"></script>
-    <script src="../assets/js/mood-handler.js"></script>
-    <script src="../assets/js/backend-api.js"></script>
+    <!-- ?v=3 forces browser to reload fresh files (busts old cache) -->
+    <script src="../assets/js/time-checker.js?v=3"></script>
+    <script src="../assets/js/location-checker.js?v=3"></script>
+    <script src="../assets/js/qr-scanner.js?v=3"></script>
+    <script src="../assets/js/mood-handler.js?v=3"></script>
+    <script src="../assets/js/backend-api.js?v=3"></script>
 
     <!-- Main App Logic -->
     <script>
@@ -173,6 +180,9 @@
             time: '',
             mood: '',
             locationVerified: false,
+            latitude: null,
+            longitude: null,
+            distanceFromSchool: null,
             deviceToken: ''
         };
 
@@ -219,18 +229,30 @@
                 }
 
                 // Step 2: Check location (GPS)
-                updateValidationMessage('Verifying your location...');
-                const locationValid = await checkLocation();
+                updateValidationMessage('Getting your GPS location... (allow location permission if asked)');
+                const locationResult = await checkLocation();
 
-                if (!locationValid) {
-                    showError('You must be at school to mark attendance. Please ensure you are within school premises.');
+                if (!locationResult.valid) {
+                    showError(`Location check failed. ${locationResult.message} You must be within ${100}m of school to mark attendance.`);
                     return;
                 }
 
-                attendanceData.locationVerified = true;
+                // Store verified coordinates for geo-tagging in Google Sheets
+                attendanceData.locationVerified   = true;
+                attendanceData.latitude           = locationResult.latitude;
+                attendanceData.longitude          = locationResult.longitude;
+                attendanceData.distanceFromSchool = locationResult.distanceMeters;
+
+                // Show geo-tag confirmation on screen so teacher can see it was captured
+                updateValidationMessage('Location verified! Preparing QR scanner...');
+                document.getElementById('loc-distance').textContent =
+                    `Distance from school: ${locationResult.distanceMeters}m ✅`;
+                document.getElementById('loc-coords').textContent =
+                    `Lat: ${locationResult.latitude.toFixed(6)}, Lon: ${locationResult.longitude.toFixed(6)}`;
+                document.getElementById('location-confirmed').style.display = 'block';
 
                 // Step 3: All validations passed, proceed to QR scanning
-                await new Promise(resolve => setTimeout(resolve, 500)); // Small delay for UX
+                await new Promise(resolve => setTimeout(resolve, 1500)); // Show location for 1.5s
                 showSection('scanner-section');
                 startQRScanner();
 
@@ -325,6 +347,10 @@
             attendanceData.time = '';
             attendanceData.mood = '';
             attendanceData.locationVerified = false;
+            attendanceData.latitude = null;
+            attendanceData.longitude = null;
+            attendanceData.distanceFromSchool = null;
+            document.getElementById('location-confirmed').style.display = 'none';
             // Restore name from localStorage (locked field)
             document.getElementById('teacher-name-input').value = localStorage.getItem(NAME_KEY) || '';
             document.getElementById('name-error').style.display = 'none';

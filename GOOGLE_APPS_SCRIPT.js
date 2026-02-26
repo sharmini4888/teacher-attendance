@@ -288,18 +288,30 @@ function checkDuplicateAttendance(sheet, teacherName, date) {
  */
 function saveAttendanceRecord(sheet, data) {
   try {
-    // Prepare row data
+    // Build Google Maps link from coordinates for easy verification
+    const mapsLink = (data.latitude && data.longitude)
+      ? 'https://maps.google.com/?q=' + data.latitude + ',' + data.longitude
+      : 'N/A';
+
+    // Prepare row data with geo-tag columns
     const rowData = [
-      data.date,                              // Column A: Date
-      data.teacherName,                       // Column B: Teacher Name
-      data.time,                              // Column C: Time
-      data.mood,                              // Column D: Mood
-      'Present',                              // Column E: Status
-      data.locationVerified ? 'Yes' : 'No'   // Column F: Location Verified
+      data.date,                                          // Column A: Date
+      data.teacherName,                                   // Column B: Teacher Name
+      data.time,                                          // Column C: Time
+      data.mood,                                          // Column D: Mood
+      'Present',                                          // Column E: Status
+      data.locationVerified ? 'Yes' : 'No',              // Column F: Location Verified
+      data.latitude  || 'N/A',                           // Column G: Latitude
+      data.longitude || 'N/A',                           // Column H: Longitude
+      data.distanceFromSchool !== null
+        ? data.distanceFromSchool + 'm' : 'N/A',         // Column I: Distance from School
+      mapsLink                                            // Column J: Google Maps Link
     ];
 
     // Append new row to sheet
     sheet.appendRow(rowData);
+
+    Logger.log('Geo-tag saved: lat=' + data.latitude + ', lon=' + data.longitude + ', dist=' + data.distanceFromSchool + 'm');
 
     return true;
 
@@ -435,10 +447,14 @@ function markAbsentees() {
         attendanceSheet.appendRow([
           today,          // Date
           teacherName,    // Teacher Name
-          'N/A',         // Time
-          'N/A',         // Mood
-          'Absent',      // Status
-          'N/A'          // Location Verified
+          'N/A',          // Time
+          'N/A',          // Mood
+          'Absent',       // Status
+          'N/A',          // Location Verified
+          'N/A',          // Latitude
+          'N/A',          // Longitude
+          'N/A',          // Distance from School
+          'N/A'           // Maps Link
         ]);
 
         Logger.log('Marked absent: ' + teacherName);
