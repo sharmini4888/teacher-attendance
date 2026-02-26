@@ -16,14 +16,39 @@
     <!-- Main Content Container -->
     <main class="container">
 
+        <!-- Device Not Registered Screen -->
+        <section id="no-device-section" class="section">
+            <div class="error-card">
+                <div class="icon-large">📵</div>
+                <h2>Device Not Registered</h2>
+                <p class="error-text">
+                    This phone is not registered yet.<br><br>
+                    Please register this device first. After admin approval, you can mark attendance.
+                </p>
+                <a href="register-device.html" class="btn btn-primary" style="display:block; margin-top:16px; text-decoration:none; text-align:center;">
+                    Register This Device
+                </a>
+            </div>
+        </section>
+
         <!-- Step 1: Welcome Screen with Start Button -->
-        <section id="welcome-section" class="section active">
+        <section id="welcome-section" class="section">
             <div class="welcome-card">
                 <div class="icon-large">📱</div>
                 <h2>Welcome!</h2>
                 <p class="info-text">
-                    Please ensure you are at school and it's between 8:30-9:00 AM to mark attendance.
+                    Please ensure you are at school to mark attendance.
                 </p>
+                <div style="margin: 16px 0;">
+                    <label for="teacher-name-input" style="display:block; font-weight:600; margin-bottom:8px; font-size:15px;">Your Name</label>
+                    <input
+                        type="text"
+                        id="teacher-name-input"
+                        placeholder="Enter your full name"
+                        style="width:100%; padding:12px 14px; font-size:16px; border:2px solid #ddd; border-radius:10px; box-sizing:border-box; outline:none;"
+                    />
+                    <p id="name-error" style="color:red; font-size:13px; margin-top:5px; display:none;">Please enter your name before continuing.</p>
+                </div>
                 <button id="start-btn" class="btn btn-primary btn-large">
                     Start Attendance Process
                 </button>
@@ -137,21 +162,50 @@
         // Main app orchestration
         // This connects all the modules together
 
+        // Device token keys (same as register-device.html)
+        const TOKEN_KEY = 'attendance_device_token';
+        const NAME_KEY  = 'attendance_teacher_name';
+
         // Global state to store attendance data
         const attendanceData = {
             teacherName: '',
             date: '',
             time: '',
             mood: '',
-            locationVerified: false
+            locationVerified: false,
+            deviceToken: ''
         };
 
-        // Get URL parameter for teacher name (optional)
-        const urlParams = new URLSearchParams(window.location.search);
-        attendanceData.teacherName = urlParams.get('name') || 'Teacher';
+        // --- Device Token Check ---
+        const deviceToken = localStorage.getItem(TOKEN_KEY);
+        const savedName   = localStorage.getItem(NAME_KEY);
+
+        if (!deviceToken || !savedName) {
+            // Not registered — block attendance
+            showSection('no-device-section');
+        } else {
+            // Registered — pre-fill name and lock it (can't be changed)
+            const nameInput = document.getElementById('teacher-name-input');
+            nameInput.value    = savedName;
+            nameInput.readOnly = true;
+            nameInput.style.background    = '#f0f0f0';
+            nameInput.style.color         = '#555';
+            nameInput.style.cursor        = 'not-allowed';
+            attendanceData.deviceToken = deviceToken;
+            showSection('welcome-section');
+        }
 
         // Start button click handler
         document.getElementById('start-btn').addEventListener('click', async () => {
+            // Read teacher name from input field
+            const nameInput = document.getElementById('teacher-name-input').value.trim();
+            if (!nameInput) {
+                document.getElementById('name-error').style.display = 'block';
+                return;
+            }
+            document.getElementById('name-error').style.display = 'none';
+            attendanceData.teacherName = nameInput;
+
             showSection('validation-section');
 
             try {
@@ -187,18 +241,15 @@
 
         // QR Scanner success callback
         window.onQRScanSuccess = (qrData) => {
-            // QR data should be today's date in format YYYY-MM-DD
-            const today = new Date().toISOString().split('T')[0];
-
-            if (qrData === today) {
-                // QR is valid, proceed to mood selection
-                stopQRScanner();
-                attendanceData.date = qrData;
-                showSection('mood-section');
-            } else {
-                showError('Invalid QR code. Please scan today\'s QR code from the staff room.');
-                stopQRScanner();
-            }
+            // Accept any valid QR scan and record today's actual date
+            // Note: stopQRScanner() is already called by qr-scanner.js before this callback
+            // Use local date (not UTC) to match the Apps Script timezone
+            const now = new Date();
+            const today = now.getFullYear() + '-' +
+                String(now.getMonth() + 1).padStart(2, '0') + '-' +
+                String(now.getDate()).padStart(2, '0');
+            attendanceData.date = today;
+            showSection('mood-section');
         };
 
         // Mood button click handler
@@ -268,11 +319,15 @@
 
         // Helper function to reset app to initial state
         function resetApp() {
-            // Reset data
+            // Reset data but keep device token
+            attendanceData.teacherName = '';
             attendanceData.date = '';
             attendanceData.time = '';
             attendanceData.mood = '';
             attendanceData.locationVerified = false;
+            // Restore name from localStorage (locked field)
+            document.getElementById('teacher-name-input').value = localStorage.getItem(NAME_KEY) || '';
+            document.getElementById('name-error').style.display = 'none';
 
             // Remove mood theme
             document.body.className = '';

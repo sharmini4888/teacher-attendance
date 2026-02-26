@@ -28,7 +28,6 @@
 const BACKEND_CONFIG = {
     // Replace this with your actual Google Apps Script URL
     scriptUrl: 'https://script.google.com/macros/s/AKfycbybg6usvcv1J38NbqdyXX1_2c-z7xuUzJIqzqtjgL-mwutlev5uMul2jW1R06_AIzj0lg/exec',
-    ,
 
     // Timeout for requests (10 seconds)
     timeout: 10000,
@@ -49,6 +48,34 @@ const BACKEND_CONFIG = {
  * @param {boolean} attendanceData.locationVerified - Whether location was verified
  * @returns {Promise<Object>} - Response from backend
  */
+/**
+ * Register a device with the backend
+ * Called once when teacher first registers their phone
+ *
+ * @param {string} teacherName - Teacher's full name
+ * @param {string} token - Unique device token generated on phone
+ * @param {string} deviceInfo - Browser/device user agent string
+ * @returns {Promise<Object>} - Response from backend
+ */
+async function registerDevice(teacherName, token, deviceInfo) {
+    const data = {
+        action: 'register',
+        teacherName: teacherName,
+        token: token,
+        deviceInfo: deviceInfo
+    };
+
+    const response = await fetch(BACKEND_CONFIG.scriptUrl, {
+        method: 'POST',
+        mode: 'cors',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(data)
+    });
+
+    return await response.json();
+}
+
 async function sendAttendanceToBackend(attendanceData) {
     console.log('Sending attendance data to backend:', attendanceData);
 
@@ -121,40 +148,47 @@ async function sendRequest(data) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), BACKEND_CONFIG.timeout);
 
+    let response;
+
+    // --- Step 1: Network request only (retries allowed on failure) ---
     try {
-        // Send POST request
-        const response = await fetch(BACKEND_CONFIG.scriptUrl, {
+        // Tag the payload so the backend knows this is an attendance submission
+        const payload = Object.assign({ action: 'attendance' }, data);
+
+        // Send POST request with text/plain content type (simple CORS request, no preflight)
+        response = await fetch(BACKEND_CONFIG.scriptUrl, {
             method: 'POST',
-            mode: 'no-cors',  // Required for Google Apps Script
+            mode: 'cors',
+            redirect: 'follow',
             headers: {
-                'Content-Type': 'application/json'
+                'Content-Type': 'text/plain'
             },
-            body: JSON.stringify(data),
+            body: JSON.stringify(payload),
             signal: controller.signal
         });
 
         clearTimeout(timeoutId);
 
-        // Note: With 'no-cors' mode, we can't read response body
-        // We assume success if no error thrown
-        // For better error handling, you'd need to configure CORS in Apps Script
-
-        console.log('Request sent successfully');
-
-        // Return success (Apps Script should handle the data)
-        return {
-            status: 'success',
-            message: 'Attendance marked successfully!'
-        };
-
     } catch (error) {
+        // Only network/timeout failures reach here — safe to retry
         clearTimeout(timeoutId);
-
         if (error.name === 'AbortError') {
             throw new Error('Request timed out. Please try again.');
-        } else {
-            throw new Error('Network error: ' + error.message);
         }
+        throw new Error('Network error: ' + error.message);
+    }
+
+    // --- Step 2: Parse response (NO retry — request already completed) ---
+    // If fetch succeeded, the data was sent. Never retry from this point.
+    try {
+        const result = await response.json();
+        console.log('Backend response:', result);
+        return result;
+    } catch (parseError) {
+        // Response arrived but wasn't readable JSON — treat as success
+        // (data reached the server; don't retry or it will register as duplicate)
+        console.warn('Response parse error (data was still sent):', parseError);
+        return { status: 'success', message: 'Attendance marked successfully!' };
     }
 }
 

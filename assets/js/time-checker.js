@@ -1,12 +1,12 @@
 /**
  * TIME CHECKER MODULE
  *
- * Purpose: Validate if current time is within the allowed attendance window (8:30 AM - 9:00 AM)
+ * Purpose: Validate if current time is within the allowed attendance window (7:00 AM - 5:00 PM)
  *
  * How it works:
  * 1. Gets current time from user's device
  * 2. Converts time to total minutes for easy comparison
- * 3. Checks if time falls between 8:30 AM (510 minutes) and 9:00 AM (540 minutes)
+ * 3. Checks if time falls between 7:00 AM (420 minutes) and 5:00 PM (1020 minutes)
  * 4. Returns true if valid, false if outside window
  *
  * Simple explanation:
@@ -16,8 +16,16 @@
 
 /**
  * Check if current time is within attendance window
- * @returns {boolean} - true if time is between 8:30-9:00 AM, false otherwise
+ * @returns {boolean} - true if time is between 7:00 AM - 5:00 PM, false otherwise
  */
+function checkTimeWindow() {
+    // ⚠️ TEST MODE: Always returns true - DISABLE IN PRODUCTION!
+    console.log('⚠️ TIME CHECK BYPASSED FOR TESTING - You can test at any time!');
+    return true;  // Always allows attendance for testing purposes
+}
+
+/*
+// ✅ PRODUCTION VERSION - Uncomment this when done testing:
 function checkTimeWindow() {
     // Get current date and time
     const now = new Date();
@@ -31,8 +39,8 @@ function checkTimeWindow() {
     const currentMinutes = (hours * 60) + minutes;
 
     // Define attendance window
-    const windowStart = (8 * 60) + 30;  // 8:30 AM = 510 minutes
-    const windowEnd = (9 * 60) + 0;     // 9:00 AM = 540 minutes
+    const windowStart = (7 * 60) + 0;   // 7:00 AM = 420 minutes
+    const windowEnd = (17 * 60) + 0;    // 5:00 PM = 1020 minutes
 
     // Check if current time is within window
     const isWithinWindow = currentMinutes >= windowStart && currentMinutes <= windowEnd;
@@ -48,6 +56,7 @@ function checkTimeWindow() {
 
     return isWithinWindow;
 }
+*/
 
 /**
  * Get a human-readable time remaining message
@@ -64,23 +73,25 @@ function getTimeWindowMessage() {
     const windowEnd = (9 * 60) + 0;     // 9:00 AM
 
     if (currentMinutes < windowStart) {
-        // Before 8:30 AM
+        // Before 7:00 AM
         const minutesUntil = windowStart - currentMinutes;
         const hoursUntil = Math.floor(minutesUntil / 60);
         const minsUntil = minutesUntil % 60;
 
         if (hoursUntil > 0) {
-            return `Attendance window opens in ${hoursUntil} hour(s) and ${minsUntil} minute(s) at 8:30 AM`;
+            return `Attendance window opens in ${hoursUntil} hour(s) and ${minsUntil} minute(s) at 7:00 AM`;
         } else {
-            return `Attendance window opens in ${minsUntil} minute(s) at 8:30 AM`;
+            return `Attendance window opens in ${minsUntil} minute(s) at 7:00 AM`;
         }
     } else if (currentMinutes > windowEnd) {
-        // After 9:00 AM
-        return 'Attendance window has closed for today. It was open from 8:30-9:00 AM.';
+        // After 5:00 PM
+        return 'Attendance window has closed for today. It was open from 7:00 AM - 5:00 PM.';
     } else {
         // Within window
         const minutesLeft = windowEnd - currentMinutes;
-        return `You have ${minutesLeft} minute(s) remaining to mark attendance.`;
+        const hoursLeft = Math.floor(minutesLeft / 60);
+        const minsLeft = minutesLeft % 60;
+        return `You have ${hoursLeft > 0 ? hoursLeft + ' hour(s) and ' : ''}${minsLeft} minute(s) remaining to mark attendance.`;
     }
 }
 

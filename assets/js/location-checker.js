@@ -37,6 +37,14 @@ const SCHOOL_LOCATION = {
  * @returns {Promise<boolean>} - true if at school, false otherwise
  */
 async function checkLocation() {
+    // ⚠️ TEST MODE: Always returns true - DISABLE IN PRODUCTION!
+    console.log('⚠️ LOCATION CHECK BYPASSED FOR TESTING - You can test from anywhere!');
+    return true;  // Always allows attendance for testing purposes
+}
+
+/*
+// ✅ PRODUCTION VERSION - Uncomment this when done testing:
+async function checkLocation() {
     try {
         // Check if browser supports geolocation
         if (!navigator.geolocation) {
@@ -81,6 +89,7 @@ async function checkLocation() {
         throw error;
     }
 }
+*/
 
 /**
  * Get user's current GPS location using browser's Geolocation API

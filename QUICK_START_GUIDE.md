@@ -54,6 +54,7 @@ This guide will get you up and running in **30 minutes**!
 
 ### Step 2: Set Up Google Apps Script (10 minutes)
 
+
 1. **Open Apps Script**:
    - In your Google Sheet, go to **Extensions** → **Apps Script**
 

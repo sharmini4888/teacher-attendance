@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register Device - Teacher Attendance</title>
+    <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body>
+    <header class="app-header">
+        <h1>🎓 Teacher Attendance</h1>
+        <p class="subtitle">Device Registration</p>
+    </header>
+
+    <main class="container">
+
+        <!-- Registration Form -->
+        <section id="register-section" class="section active">
+            <div class="welcome-card">
+                <div class="icon-large">📱</div>
+                <h2>Register This Device</h2>
+                <p class="info-text">
+                    Register this phone once. After admin approves it in Google Sheets,
+                    you can mark attendance every day from this phone only.
+                </p>
+                <div style="margin: 16px 0;">
+                    <label for="reg-name" style="display:block; font-weight:600; margin-bottom:8px; font-size:15px;">Your Full Name</label>
+                    <input
+                        type="text"
+                        id="reg-name"
+                        placeholder="Enter your full name"
+                        style="width:100%; padding:12px 14px; font-size:16px; border:2px solid #ddd; border-radius:10px; box-sizing:border-box; outline:none;"
+                    />
+                    <p id="reg-name-error" style="color:red; font-size:13px; margin-top:5px; display:none;">Please enter your name.</p>
+                </div>
+                <button id="register-btn" class="btn btn-primary btn-large">Register This Device</button>
+            </div>
+        </section>
+
+        <!-- Submitting -->
+        <section id="submitting-section" class="section">
+            <div class="submitting-card">
+                <div class="spinner"></div>
+                <h2>Registering...</h2>
+                <p class="info-text">Please wait</p>
+            </div>
+        </section>
+
+        <!-- Success / Pending Approval -->
+        <section id="success-section" class="section">
+            <div class="feedback-card">
+                <div class="icon-large">⏳</div>
+                <h2>Registration Submitted!</h2>
+                <p class="feedback-text">
+                    Your device is registered and <strong>waiting for admin approval</strong>.<br><br>
+                    Ask your admin to open <strong>Google Sheets → Device_Registry tab</strong>
+                    and change your status from <strong>Pending → Approved</strong>.<br><br>
+                    Once approved, you can mark attendance from this phone.
+                </p>
+                <a href="mark-attendance.html" class="btn btn-primary" style="display:block; margin-top:16px; text-decoration:none; text-align:center;">
+                    Go to Attendance Page
+                </a>
+            </div>
+        </section>
+
+        <!-- Already Registered -->
+        <section id="already-section" class="section">
+            <div class="feedback-card">
+                <div class="icon-large">✅</div>
+                <h2>Already Registered!</h2>
+                <p class="feedback-text">
+                    This device is already registered as <strong id="already-name"></strong>.<br><br>
+                    You can go directly to the attendance page.
+                </p>
+                <a href="mark-attendance.html" class="btn btn-primary" style="display:block; margin-top:16px; text-decoration:none; text-align:center;">
+                    Mark Attendance
+                </a>
+                <button id="re-register-btn" class="btn btn-secondary" style="margin-top:10px; width:100%;">
+                    Register as a Different Person
+                </button>
+            </div>
+        </section>
+
+        <!-- Error -->
+        <section id="error-section" class="section">
+            <div class="error-card">
+                <div class="icon-large">⚠️</div>
+                <h2>Registration Failed</h2>
+                <p id="error-message" class="error-text"></p>
+                <button id="retry-btn" class="btn btn-primary" style="margin-top:16px;">Try Again</button>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="app-footer">
+        <p>Teacher Attendance System v1.0</p>
+    </footer>
+
+    <script src="../assets/js/backend-api.js"></script>
+    <script>
+        const TOKEN_KEY = 'attendance_device_token';
+        const NAME_KEY  = 'attendance_teacher_name';
+
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function generateDeviceToken() {
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+                return crypto.randomUUID();
+            }
+            // Fallback for older browsers
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+
+        // If device already registered, show that screen
+        const existingToken = localStorage.getItem(TOKEN_KEY);
+        const existingName  = localStorage.getItem(NAME_KEY);
+        if (existingToken && existingName) {
+            document.getElementById('already-name').textContent = existingName;
+            showSection('already-section');
+        }
+
+        // Register button
+        document.getElementById('register-btn').addEventListener('click', async () => {
+            const name = document.getElementById('reg-name').value.trim();
+            if (!name) {
+                document.getElementById('reg-name-error').style.display = 'block';
+                return;
+            }
+            document.getElementById('reg-name-error').style.display = 'none';
+            showSection('submitting-section');
+
+            const token      = generateDeviceToken();
+            const deviceInfo = navigator.userAgent;
+
+            try {
+                const result = await registerDevice(name, token, deviceInfo);
+                if (result.status === 'success') {
+                    localStorage.setItem(TOKEN_KEY, token);
+                    localStorage.setItem(NAME_KEY, name);
+                    showSection('success-section');
+                } else {
+                    document.getElementById('error-message').textContent = result.message;
+                    showSection('error-section');
+                }
+            } catch (err) {
+                document.getElementById('error-message').textContent = 'Network error: ' + err.message;
+                showSection('error-section');
+            }
+        });
+
+        // Allow re-registration (clears old token)
+        document.getElementById('re-register-btn').addEventListener('click', () => {
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(NAME_KEY);
+            showSection('register-section');
+        });
+
+        document.getElementById('retry-btn').addEventListener('click', () => {
+            showSection('register-section');
+        });
+    </script>
+</body>
+</html>

@@ -27,57 +27,169 @@
  */
 function doPost(e) {
   try {
-    // Parse incoming JSON data from teacher's phone
     const data = JSON.parse(e.postData.contents);
+    Logger.log('Incoming request action: ' + data.action);
 
-    // Log for debugging (view in Apps Script → Executions)
-    Logger.log('==== NEW ATTENDANCE REQUEST ====');
-    Logger.log('Received data: ' + JSON.stringify(data));
-    Logger.log('Timestamp: ' + new Date().toISOString());
-
-    // Get the active spreadsheet
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const attendanceSheet = ss.getSheetByName('Daily_Attendance');
-
-    // Verify sheet exists
-    if (!attendanceSheet) {
-      throw new Error('Daily_Attendance sheet not found. Please create it.');
-    }
-
-    // Validate incoming data
-    const validation = validateAttendanceData(data);
-    if (!validation.valid) {
-      Logger.log('Validation failed: ' + validation.error);
-      return createErrorResponse(validation.error);
-    }
-
-    // Check for duplicate attendance (same teacher, same day)
-    const isDuplicate = checkDuplicateAttendance(
-      attendanceSheet,
-      data.teacherName,
-      data.date
-    );
-
-    if (isDuplicate) {
-      Logger.log('Duplicate attendance attempt by: ' + data.teacherName);
-      return createErrorResponse('You have already marked attendance today.');
-    }
-
-    // All checks passed - save attendance record
-    const saved = saveAttendanceRecord(attendanceSheet, data);
-
-    if (saved) {
-      Logger.log('Attendance saved successfully for: ' + data.teacherName);
-      return createSuccessResponse('Attendance marked successfully!');
+    // Route to the correct handler based on action
+    if (data.action === 'register') {
+      return handleDeviceRegistration(data);
     } else {
-      throw new Error('Failed to save attendance record');
+      return handleAttendance(data);
     }
 
   } catch (error) {
-    Logger.log('ERROR: ' + error.toString());
-    Logger.log('Stack trace: ' + error.stack);
-
+    Logger.log('ERROR in doPost: ' + error.toString());
     return createErrorResponse('Server error: ' + error.toString());
+  }
+}
+
+// ============================================
+// DEVICE REGISTRATION
+// ============================================
+
+/**
+ * Handle device registration requests from teachers' phones.
+ * Saves a new entry in the Device_Registry sheet with status "Pending".
+ * Admin must manually change status to "Approved" in Google Sheets.
+ */
+function handleDeviceRegistration(data) {
+  Logger.log('==== DEVICE REGISTRATION REQUEST ====');
+  Logger.log('Teacher: ' + data.teacherName + ' | Token: ' + data.token);
+
+  if (!data.teacherName || !data.token) {
+    return createErrorResponse('Teacher name and device token are required.');
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  // Create Device_Registry sheet if it doesn't exist
+  let deviceSheet = ss.getSheetByName('Device_Registry');
+  if (!deviceSheet) {
+    deviceSheet = ss.insertSheet('Device_Registry');
+    deviceSheet.appendRow(['Teacher_Name', 'Device_Token', 'Status', 'Registered_Date', 'Device_Info']);
+    Logger.log('Created Device_Registry sheet');
+  }
+
+  const existing = deviceSheet.getDataRange().getValues();
+
+  // Check if this token is already registered
+  for (let i = 1; i < existing.length; i++) {
+    if (existing[i][1] === data.token) {
+      Logger.log('Token already exists for: ' + existing[i][0]);
+      return createSuccessResponse('Device already registered. Waiting for admin approval if still Pending.');
+    }
+  }
+
+  // Check if teacher already has an approved device
+  for (let i = 1; i < existing.length; i++) {
+    if (existing[i][0] === data.teacherName && existing[i][2] === 'Approved') {
+      Logger.log('Teacher already has approved device: ' + data.teacherName);
+      return createErrorResponse(
+        data.teacherName + ' already has an approved device. Ask admin to remove the old entry in Device_Registry before registering a new phone.'
+      );
+    }
+  }
+
+  // Save new registration as Pending
+  deviceSheet.appendRow([
+    data.teacherName,
+    data.token,
+    'Pending',
+    new Date().toISOString(),
+    data.deviceInfo || 'Unknown'
+  ]);
+
+  Logger.log('Device registration saved as Pending for: ' + data.teacherName);
+  return createSuccessResponse('Registration submitted! Ask admin to approve your device in Google Sheets → Device_Registry tab.');
+}
+
+/**
+ * Validate that a device token belongs to the given teacher and is Approved.
+ * Returns { valid: true } or { valid: false, error: '...' }
+ */
+function validateDeviceToken(teacherName, token) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const deviceSheet = ss.getSheetByName('Device_Registry');
+
+  if (!deviceSheet) {
+    return { valid: false, error: 'Device registry not found. Ask admin to set up the Device_Registry sheet.' };
+  }
+
+  const rows = deviceSheet.getDataRange().getValues();
+
+  for (let i = 1; i < rows.length; i++) {
+    const regName   = rows[i][0];
+    const regToken  = rows[i][1];
+    const regStatus = rows[i][2];
+
+    if (regToken === token) {
+      if (regName !== teacherName) {
+        return { valid: false, error: 'This device is registered to a different teacher. Proxy attendance is not allowed.' };
+      }
+      if (regStatus !== 'Approved') {
+        return { valid: false, error: 'Your device is pending admin approval. Please wait for the admin to approve your device.' };
+      }
+      return { valid: true };
+    }
+  }
+
+  return { valid: false, error: 'This device is not registered. Please register your device first.' };
+}
+
+// ============================================
+// ATTENDANCE HANDLING
+// ============================================
+
+/**
+ * Handle attendance submission from a registered, approved device.
+ */
+function handleAttendance(data) {
+  Logger.log('==== NEW ATTENDANCE REQUEST ====');
+  Logger.log('Received data: ' + JSON.stringify(data));
+  Logger.log('Timestamp: ' + new Date().toISOString());
+
+  // Step 1: Validate device token
+  if (!data.deviceToken) {
+    return createErrorResponse('Device token missing. Please register your device first.');
+  }
+
+  const deviceCheck = validateDeviceToken(data.teacherName, data.deviceToken);
+  if (!deviceCheck.valid) {
+    Logger.log('Device validation failed: ' + deviceCheck.error);
+    return createErrorResponse(deviceCheck.error);
+  }
+
+  Logger.log('Device validated for: ' + data.teacherName);
+
+  // Step 2: Get attendance sheet
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const attendanceSheet = ss.getSheetByName('Daily_Attendance');
+
+  if (!attendanceSheet) {
+    throw new Error('Daily_Attendance sheet not found. Please create it.');
+  }
+
+  // Step 3: Validate attendance data fields
+  const validation = validateAttendanceData(data);
+  if (!validation.valid) {
+    Logger.log('Validation failed: ' + validation.error);
+    return createErrorResponse(validation.error);
+  }
+
+  // Step 4: Check for duplicate attendance (same teacher, same day)
+  const isDuplicate = checkDuplicateAttendance(attendanceSheet, data.teacherName, data.date);
+  if (isDuplicate) {
+    Logger.log('Duplicate attendance attempt by: ' + data.teacherName);
+    return createErrorResponse('You have already marked attendance today.');
+  }
+
+  // Step 5: Save attendance record
+  const saved = saveAttendanceRecord(attendanceSheet, data);
+  if (saved) {
+    Logger.log('Attendance saved successfully for: ' + data.teacherName);
+    return createSuccessResponse('Attendance marked successfully!');
+  } else {
+    throw new Error('Failed to save attendance record');
   }
 }
 
